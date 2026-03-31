@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — TravelGroup</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #1a56db; --blue-dark: #1141a3; --blue-light: #e8f0fe;
+      --green: #0f9b58; --green-light: #e6f7ef;
+      --red: #ef4444; --red-light: #fee2e2;
+      --orange: #f59e0b; --orange-light: #fef3c7;
+      --gray: #6b7280; --gray-light: #f3f4f6;
+      --border: #e5e7eb; --text: #111827;
+      --sidebar: #1e293b;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--text); background: var(--gray-light); display: flex; min-height: 100vh; }
+
+    /* LOGIN OVERLAY */
+    #loginOverlay { position: fixed; inset: 0; background: linear-gradient(135deg, #1e293b, #0f172a); z-index: 999; display: flex; align-items: center; justify-content: center; }
+    .login-box { background: #fff; border-radius: 20px; padding: 40px; width: 360px; text-align: center; }
+    .login-box h2 { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+    .login-box p { color: var(--gray); font-size: 14px; margin-bottom: 24px; }
+    .login-box input { width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 16px; text-align: center; letter-spacing: 4px; outline: none; margin-bottom: 16px; }
+    .login-box input:focus { border-color: var(--blue); }
+    .btn-login { width: 100%; padding: 13px; background: var(--blue); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .login-hint { font-size: 12px; color: #9ca3af; margin-top: 12px; }
+
+    /* SIDEBAR */
+    .sidebar { width: 240px; background: var(--sidebar); color: #fff; padding: 0; display: flex; flex-direction: column; flex-shrink: 0; min-height: 100vh; }
+    .sidebar-logo { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.1); font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo span { font-size: 22px; }
+    .sidebar-badge { font-size: 10px; background: rgba(255,255,255,.15); padding: 2px 8px; border-radius: 99px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 12px 20px; cursor: pointer; font-size: 14px; color: rgba(255,255,255,.7); transition: all .2s; }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,.1); color: #fff; }
+    .nav-item.active { border-left: 3px solid #60a5fa; }
+    .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+    .sidebar-section { padding: 16px 20px 6px; font-size: 11px; font-weight: 600; color: rgba(255,255,255,.4); letter-spacing: 1px; text-transform: uppercase; }
+    .sidebar-footer { margin-top: auto; padding: 20px; border-top: 1px solid rgba(255,255,255,.1); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .avatar { width: 34px; height: 34px; background: #3b82f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+
+    /* MAIN */
+    .main { flex: 1; overflow-y: auto; }
+    .topbar { background: #fff; border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; }
+    .topbar h1 { font-size: 22px; font-weight: 700; }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+    .btn { padding: 9px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all .2s; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-dark); }
+    .btn-outline { background: #fff; border: 1.5px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+    .btn-danger { background: var(--red-light); color: var(--red); }
+    .btn-success { background: var(--green-light); color: var(--green); }
+
+    /* PAGES */
+    .page { display: none; padding: 28px; }
+    .page.active { display: block; }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 28px; }
+    .stat-card { background: #fff; border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+    .stat-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+    .stat-info strong { display: block; font-size: 28px; font-weight: 800; }
+    .stat-info span { font-size: 13px; color: var(--gray); }
+    .stat-info .trend { font-size: 12px; margin-top: 2px; }
+    .trend-up { color: var(--green); }
+    .trend-down { color: var(--red); }
+
+    /* TABLE */
+    .card { background: #fff; border-radius: 16px; padding: 0; box-shadow: 0 2px 12px rgba(0,0,0,0.05); overflow: hidden; margin-bottom: 24px; }
+    .card-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .card-header h2 { font-size: 16px; font-weight: 700; }
+    .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .filter-select { padding: 7px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; }
+    .filter-select:focus { border-color: var(--blue); }
+    table { width: 100%; border-collapse: collapse; }
+    th { padding: 10px 16px; background: var(--gray-light); font-size: 11px; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: .5px; text-align: left; }
+    td { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f9fafb; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; gap: 4px; }
+    .badge-green { background: var(--green-light); color: var(--green); }
+    .badge-orange { background: var(--orange-light); color: #92400e; }
+    .badge-red { background: var(--red-light); color: var(--red); }
+    .badge-blue { background: var(--blue-light); color: var(--blue); }
+
+    /* CHART */
+    .chart-wrap { padding: 20px 22px; }
+    .chart-bar { display: flex; align-items: flex-end; gap: 10px; height: 120px; padding-top: 10px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .bar { background: var(--blue); border-radius: 6px 6px 0 0; width: 100%; min-height: 4px; transition: height .5s; }
+    .bar-label { font-size: 11px; color: var(--gray); }
+    .bar-val { font-size: 11px; font-weight: 700; color: var(--blue); }
+
+    /* TRIPS PAGE */
+    .trips-grid-admin { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .trip-admin-card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+    .trip-admin-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px; }
+    .trip-admin-emoji { font-size: 40px; }
+    .trip-admin-info h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .trip-admin-info p { font-size: 13px; color: var(--gray); }
+    .trip-progress { height: 6px; background: var(--gray-light); border-radius: 99px; margin: 12px 0; overflow: hidden; }
+    .trip-progress-bar { height: 100%; background: var(--green); border-radius: 99px; transition: width .5s; }
+    .trip-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--gray); margin-bottom: 14px; }
+    .trip-actions { display: flex; gap: 8px; }
+
+    /* CLIENTS PAGE */
+    .search-box { padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; width: 260px; }
+    .search-box:focus { border-color: var(--blue); }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .page { padding: 16px; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginOverlay">
+  <div class="login-box">
+    <div style="font-size:48px;margin-bottom:12px;">🔐</div>
+    <h2>Admin Login</h2>
+    <p>Voer het beheerderswachtwoord in</p>
+    <input type="password" id="passInput" placeholder="••••••" onkeyup="if(event.key==='Enter')doLogin()">
+    <button class="btn-login" onclick="doLogin()">Inloggen</button>
+    <div class="login-hint">Demo wachtwoord: <strong>admin123</strong></div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo"><span>🌍</span> TravelGroup <span class="sidebar-badge">DEMO</span></div>
+  <div class="sidebar-section">Beheer</div>
+  <div class="nav-item active" onclick="showPage('dashboard', this)"><span class="nav-icon">📊</span> Dashboard</div>
+  <div class="nav-item" onclick="showPage('bookings', this)"><span class="nav-icon">📋</span> Boekingen <span style="margin-left:auto;background:var(--blue);color:#fff;font-size:11px;padding:1px 7px;border-radius:99px;">12</span></div>
+  <div class="nav-item" onclick="showPage('trips', this)"><span class="nav-icon">✈️</span> Reizen</div>
+  <div class="nav-item" onclick="showPage('clients', this)"><span class="nav-icon">👥</span> Klanten</div>
+  <div class="sidebar-section">Systeem</div>
+  <div class="nav-item" onclick="window.open('index.html')"><span class="nav-icon">🌐</span> Bekijk Website</div>
+  <div class="nav-item" onclick="alert('Export functie — demo')"><span class="nav-icon">📥</span> Exporteren</div>
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="avatar">R</div>
+      <div><div style="font-weight:600;font-size:14px;">Ronald</div><div style="font-size:12px;opacity:.5;">Beheerder</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="topbar">
+      <h1>📊 Dashboard</h1>
+      <div class="topbar-actions">
+        <span style="font-size:13px;color:var(--gray)">Vandaag: di 31 mrt 2025</span>
+      </div>
+    </div>
+    <div style="padding:28px">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#dbeafe;">📋</div>
+          <div class="stat-info"><strong>12</strong><span>Boekingen totaal</span><div class="trend trend-up">↑ +3 deze week</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#d1fae5;">💰</div>
+          <div class="stat-info"><strong>€18.942</strong><span>Omzet totaal</span><div class="trend trend-up">↑ +12% vs vorige maand</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#ede9fe;">👥</div>
+          <div class="stat-info"><strong>28</strong><span>Deelnemers</span><div class="trend trend-up">↑ +5 nieuw</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#fef3c7;">✈️</div>
+          <div class="stat-info"><strong>3</strong><span>Actieve reizen</span><div class="trend">1 volgeboekt</div></div>
+        </div>
+      </div>
+
+      <!-- CHART -->
+      <div class="card" style="margin-bottom:24px;">
+        <div class="card-header"><h2>📈 Boekingen per maand</h2></div>
+        <div class="chart-wrap">
+          <div class="chart-bar" id="barChart"></div>
+        </div>
+      </div>
+
+      <!-- RECENT BOOKINGS -->
+      <div class="card">
+        <div class="card-header"><h2>🕒 Recente Boekingen</h2><a onclick="showPage('bookings', document.querySelectorAll('.nav-item')[1])" style="font-size:13px;color:var(--blue);cursor:pointer;">Alle bekijken →</a></div>
+        <table>
+          <thead><tr><th>Ref</th><th>Naam</th><th>Reis</th><th>Personen</th><th>Bedrag</th><th>Status</th></tr></thead>
+          <tbody id="recentBookingsTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOKINGS -->
+  <div class="page" id="page-bookings">
+    <div class="topbar">
+      <h1>📋 Boekingen</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-outline" onclick="alert('Export CSV — demo')">📥 Export CSV</button>
+      </div>
+    </div>
+    <div style="padding:28px">
+      <div class="card">
+        <div class="card-header">
+          <h2>Alle Boekingen (12)</h2>
+          <div class="filters">
+            <select class="filter-select" onchange="filterBookings(this.value)">
+              <option value="all">Alle statussen</option>
+              <option value="Bevestigd">Bevestigd</option>
+              <option value="In afwachting">In afwachting</option>
+              <option value="Geannuleerd">Geannuleerd</option>
+            </select>
+            <select class="filter-select">
+              <option>Alle reizen</option>
+              <option>Toscane</option>
+              <option>Noorwegen</option>
+              <option>Japan</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Ref</th><th>Naam</th><th>Email</th><th>Reis</th><th>Datum</th><th>Pers.</th><th>Bedrag</th><th>Status</th><th>Acties</th></tr></thead>
+          <tbody id="fullBookingsTable"></tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRIPS -->
+  <div class="page" id="page-trips">
+    <div class="topbar">
+      <h1>✈️ Reizen Beheer</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" onclick="alert('Nieuwe reis toevoegen — demo formulier')">+ Nieuwe Reis</button>
+      </div>
+    </div>
+    <div style="padding:28px">
+      <div class="trips-grid-admin">
+        <div class="trip-admin-card">
+          <div class="trip-admin-header">
+            <div class="trip-admin-emoji">🇮🇹</div>
+            <span class="badge badge-green">● Actief</span>
+          </div>
+          <div class="trip-admin-info">
+            <h3>Toscane Cultuurtrip</h3>
+            <p>15–22 Jun 2025 · €849/p.p.</p>
+          </div>
+          <div style="font-size:13px;color:var(--gray);margin:8px 0;">Bezetting: 4 / 12</div>
+          <div class="trip-progress"><div class="trip-progress-bar" style="width:33%"></div></div>
+          <div class="trip-meta"><span>4 boekingen</span><span>€3.396 omzet</span></div>
+          <div class="trip-actions">
+            <button class="btn btn-sm btn-outline" onclick="alert('Bewerken — demo')">✏️ Bewerk</button>
+            <button class="btn btn-sm btn-outline" onclick="alert('Boekingen bekijken — demo')">👁️ Boekingen</button>
+          </div>
+        </div>
+        <div class="trip-admin-card">
+          <div class="trip-admin-header">
+            <div class="trip-admin-emoji">🇳🇴</div>
+            <span class="badge badge-orange">● 2 plekken</span>
+          </div>
+          <div class="trip-admin-info">
+            <h3>Noorwegen Fjorden</h3>
+            <p>3–10 Aug 2025 · €1.149/p.p.</p>
+          </div>
+          <div style="font-size:13px;color:var(--gray);margin:8px 0;">Bezetting: 6 / 8</div>
+          <div class="trip-progress"><div class="trip-progress-bar" style="width:75%;background:var(--orange)"></div></div>
+          <div class="trip-meta"><span>6 boekingen</span><span>€6.894 omzet</span></div>
+          <div class="trip-actions">
+            <button class="btn btn-sm btn-outline" onclick="alert('Bewerken — demo')">✏️ Bewerk</button>
+            <button class="btn btn-sm btn-outline" onclick="alert('Boekingen bekijken — demo')">👁️ Boekingen</button>
+          </div>
+        </div>
+        <div class="trip-admin-card">
+          <div class="trip-admin-header">
+            <div class="trip-admin-emoji">🇯🇵</div>
+            <span class="badge badge-blue">● Nieuw</span>
+          </div>
+          <div class="trip-admin-info">
+            <h3>Japan Ontdekking</h3>
+            <p>10–24 Okt 2025 · €2.199/p.p.</p>
+          </div>
+          <div style="font-size:13px;color:var(--gray);margin:8px 0;">Bezetting: 2 / 10</div>
+          <div class="trip-progress"><div class="trip-progress-bar" style="width:20%"></div></div>
+          <div class="trip-meta"><span>2 boekingen</span><span>€4.398 omzet</span></div>
+          <div class="trip-actions">
+            <button class="btn btn-sm btn-outline" onclick="alert('Bewerken — demo')">✏️ Bewerk</button>
+            <button class="btn btn-sm btn-outline" onclick="alert('Boekingen bekijken — demo')">👁️ Boekingen</button>
+          </div>
+        </div>
+        <div class="trip-admin-card">
+          <div class="trip-admin-header">
+            <div class="trip-admin-emoji">🇵🇹</div>
+            <span class="badge badge-red">● Volgeboekt</span>
+          </div>
+          <div class="trip-admin-info">
+            <h3>Algarve Zonnekust</h3>
+            <p>5–12 Mei 2025 · €649/p.p.</p>
+          </div>
+          <div style="font-size:13px;color:var(--gray);margin:8px 0;">Bezetting: 12 / 12 (vol!)</div>
+          <div class="trip-progress"><div class="trip-progress-bar" style="width:100%;background:var(--red)"></div></div>
+          <div class="trip-meta"><span>12 boekingen</span><span>€7.788 omzet</span></div>
+          <div class="trip-actions">
+            <button class="btn btn-sm btn-outline" onclick="alert('Bewerken — demo')">✏️ Bewerk</button>
+            <button class="btn btn-sm btn-danger btn-outline" onclick="alert('Wachtlijst: 3 mensen — demo')">⏳ Wachtlijst (3)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIENTS -->
+  <div class="page" id="page-clients">
+    <div class="topbar">
+      <h1>👥 Klanten</h1>
+      <div class="topbar-actions">
+        <input class="search-box" type="text" placeholder="🔍 Zoek op naam of email..." oninput="searchClients(this.value)">
+      </div>
+    </div>
+    <div style="padding:28px">
+      <div class="card">
+        <div class="card-header"><h2>Alle Klanten (9)</h2></div>
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Naam</th><th>Email</th><th>Telefoon</th><th>Boekingen</th><th>Besteed</th><th>Laatste reis</th><th>Acties</th></tr></thead>
+          <tbody id="clientsTable"></tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Login
+function doLogin() {
+  const pw = document.getElementById('passInput').value;
+  if (pw === 'admin123') {
+    document.getElementById('loginOverlay').style.display = 'none';
+    renderAll();
+  } else {
+    document.getElementById('passInput').style.borderColor = '#ef4444';
+    document.getElementById('passInput').value = '';
+    document.getElementById('passInput').placeholder = 'Fout wachtwoord — probeer admin123';
+  }
+}
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+}
+
+// DATA
+const bookings = [
+  { ref: 'TG-48291', name: 'Anna de Vries', email: 'anna@email.nl', phone: '06-11223344', trip: 'Toscane Cultuurtrip', date: '28 mrt', persons: 2, amount: 1698, status: 'Bevestigd' },
+  { ref: 'TG-39401', name: 'Mark van den Berg', email: 'mark@post.nl', phone: '06-22334455', trip: 'Noorwegen Fjorden', date: '27 mrt', persons: 3, amount: 3447, status: 'Bevestigd' },
+  { ref: 'TG-55821', name: 'Sanne Jansen', email: 'sanne@gmail.com', phone: '06-33445566', trip: 'Japan Ontdekking', date: '26 mrt', persons: 2, amount: 4398, status: 'Bevestigd' },
+  { ref: 'TG-29103', name: 'Peter Smit', email: 'peter.smit@work.nl', phone: '06-44556677', trip: 'Noorwegen Fjorden', date: '25 mrt', persons: 1, amount: 1149, status: 'In afwachting' },
+  { ref: 'TG-71028', name: 'Lisa Bakker', email: 'lisa@bakker.nl', phone: '06-55667788', trip: 'Toscane Cultuurtrip', date: '24 mrt', persons: 2, amount: 1764, status: 'Bevestigd' },
+  { ref: 'TG-84401', name: 'Tom Hendriks', email: 'tom.h@email.com', phone: '06-66778899', trip: 'Noorwegen Fjorden', date: '22 mrt', persons: 2, amount: 2298, status: 'Bevestigd' },
+  { ref: 'TG-61209', name: 'Eva Mulder', email: 'eva@mulder.org', phone: '06-77889900', trip: 'Algarve Zonnekust', date: '20 mrt', persons: 2, amount: 1298, status: 'Bevestigd' },
+  { ref: 'TG-93847', name: 'Jan Visser', email: 'jan.visser@home.nl', phone: '06-88990011', trip: 'Algarve Zonnekust', date: '19 mrt', persons: 1, amount: 699, status: 'Geannuleerd' },
+  { ref: 'TG-47291', name: 'Roos de Boer', email: 'roos@deboer.nl', phone: '06-99001122', trip: 'Toscane Cultuurtrip', date: '18 mrt', persons: 2, amount: 1698, status: 'Bevestigd' },
+  { ref: 'TG-28840', name: 'Kees Willems', email: 'kees@willems.eu', phone: '06-00112233', trip: 'Algarve Zonnekust', date: '15 mrt', persons: 4, amount: 2596, status: 'Bevestigd' },
+  { ref: 'TG-19302', name: 'Fenna Brouwer', email: 'fenna@email.nl', phone: '06-11223300', trip: 'Noorwegen Fjorden', date: '12 mrt', persons: 2, amount: 2298, status: 'Bevestigd' },
+  { ref: 'TG-38401', name: 'Dirk Peeters', email: 'd.peeters@outlook.com', phone: '06-22334400', trip: 'Algarve Zonnekust', date: '10 mrt', persons: 3, amount: 2147, status: 'Bevestigd' },
+];
+
+const clients = [
+  { name: 'Anna de Vries', email: 'anna@email.nl', phone: '06-11223344', bookings: 2, spent: 3396, last: 'Toscane Cultuurtrip' },
+  { name: 'Mark van den Berg', email: 'mark@post.nl', phone: '06-22334455', bookings: 1, spent: 3447, last: 'Noorwegen Fjorden' },
+  { name: 'Sanne Jansen', email: 'sanne@gmail.com', phone: '06-33445566', bookings: 1, spent: 4398, last: 'Japan Ontdekking' },
+  { name: 'Peter Smit', email: 'peter.smit@work.nl', phone: '06-44556677', bookings: 1, spent: 1149, last: 'Noorwegen Fjorden' },
+  { name: 'Lisa Bakker', email: 'lisa@bakker.nl', phone: '06-55667788', bookings: 2, spent: 2862, last: 'Toscane Cultuurtrip' },
+  { name: 'Tom Hendriks', email: 'tom.h@email.com', phone: '06-66778899', bookings: 1, spent: 2298, last: 'Noorwegen Fjorden' },
+  { name: 'Eva Mulder', email: 'eva@mulder.org', phone: '06-77889900', bookings: 1, spent: 1298, last: 'Algarve Zonnekust' },
+  { name: 'Kees Willems', email: 'kees@willems.eu', phone: '06-00112233', bookings: 1, spent: 2596, last: 'Algarve Zonnekust' },
+  { name: 'Dirk Peeters', email: 'd.peeters@outlook.com', phone: '06-22334400', bookings: 1, spent: 2147, last: 'Algarve Zonnekust' },
+];
+
+function fmt(n) { return '€' + n.toLocaleString('nl-NL'); }
+function statusBadge(s) {
+  if (s === 'Bevestigd') return `<span class="badge badge-green">✓ ${s}</span>`;
+  if (s === 'In afwachting') return `<span class="badge badge-orange">⏳ ${s}</span>`;
+  return `<span class="badge badge-red">✕ ${s}</span>`;
+}
+
+let filteredBookings = [...bookings];
+
+function renderAll() {
+  // Recent bookings (first 5)
+  document.getElementById('recentBookingsTable').innerHTML = bookings.slice(0,5).map(b => `
+    <tr><td><strong>${b.ref}</strong></td><td>${b.name}</td><td>${b.trip}</td><td>${b.persons}</td><td>${fmt(b.amount)}</td><td>${statusBadge(b.status)}</td></tr>
+  `).join('');
+
+  // Full bookings
+  renderBookingsTable();
+
+  // Clients
+  renderClientsTable(clients);
+
+  // Chart
+  const months = ['Okt','Nov','Dec','Jan','Feb','Mrt'];
+  const vals = [3, 2, 4, 3, 5, 8];
+  const maxV = Math.max(...vals);
+  document.getElementById('barChart').innerHTML = months.map((m, i) => `
+    <div class="bar-col">
+      <div class="bar-val">${vals[i]}</div>
+      <div class="bar" style="height:${(vals[i]/maxV)*90}px"></div>
+      <div class="bar-label">${m}</div>
+    </div>
+  `).join('');
+}
+
+function renderBookingsTable() {
+  document.getElementById('fullBookingsTable').innerHTML = filteredBookings.map(b => `
+    <tr>
+      <td><strong>${b.ref}</strong></td>
+      <td>${b.name}</td>
+      <td style="color:var(--gray)">${b.email}</td>
+      <td>${b.trip}</td>
+      <td style="color:var(--gray)">${b.date}</td>
+      <td>${b.persons}</td>
+      <td><strong>${fmt(b.amount)}</strong></td>
+      <td>${statusBadge(b.status)}</td>
+      <td>
+        <button class="btn btn-sm btn-outline" onclick="alert('Details ${b.ref} — demo')">👁️</button>
+        <button class="btn btn-sm btn-outline" onclick="alert('Email sturen naar ${b.email} — demo')">✉️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterBookings(val) {
+  filteredBookings = val === 'all' ? [...bookings] : bookings.filter(b => b.status === val);
+  renderBookingsTable();
+}
+
+function renderClientsTable(list) {
+  document.getElementById('clientsTable').innerHTML = list.map(c => `
+    <tr>
+      <td><strong>${c.name}</strong></td>
+      <td style="color:var(--gray)">${c.email}</td>
+      <td style="color:var(--gray)">${c.phone}</td>
+      <td><span class="badge badge-blue">${c.bookings} boeking${c.bookings > 1 ? 'en' : ''}</span></td>
+      <td><strong>${fmt(c.spent)}</strong></td>
+      <td style="color:var(--gray)">${c.last}</td>
+      <td>
+        <button class="btn btn-sm btn-outline" onclick="alert('Profiel ${c.name} — demo')">👤 Profiel</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function searchClients(q) {
+  const filtered = clients.filter(c =>
+    c.name.toLowerCase().includes(q.toLowerCase()) ||
+    c.email.toLowerCase().includes(q.toLowerCase())
+  );
+  renderClientsTable(filtered);
+}
+</script>
+</body>
+</html>
